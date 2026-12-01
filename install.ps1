@@ -21,6 +21,12 @@ $ConfigDir = Join-Path $env:APPDATA 'nushell'
 # carapace-bin lives in the `extras` bucket, the rest in `main`.
 # Node, yarn and pnpm are NOT installed with Scoop: use Volta (`scoop install
 # volta`, then `volta install node yarn pnpm` — node first, or Volta's shims loop).
+# pyenv-win is NOT installed with Scoop either: msiexec refuses to traverse
+# Scoop's junctions (current/, persist/) on Windows 11 (error 1620 /
+# ERROR_UNTRUSTED_MOUNT_POINT), so `pyenv install` fails. Clone it instead:
+#   git clone https://github.com/pyenv-win/pyenv-win ~/.pyenv
+# then set PYENV, PYENV_ROOT, PYENV_HOME to ~/.pyenv/pyenv-win and prepend its
+# bin + shims to the user PATH (https://github.com/pyenv-win/pyenv-win#installation).
 $Tools = 'starship', 'extras/carapace-bin', 'zoxide', 'atuin', 'eza', 'bat', 'fd', 'fzf', 'direnv', 'neovim',
          'vivid', 'grep', 'xh', 'topgrade'
 
