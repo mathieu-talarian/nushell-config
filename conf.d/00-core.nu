@@ -11,8 +11,10 @@ $env.config.history = {
     isolation: false
 }
 
-# Free up Ctrl-S/Ctrl-Q (no-op on failure, stderr captured)
-try { ^stty stop undef | complete | ignore }
+# Free up Ctrl-S/Ctrl-Q (no-op on failure, stderr captured). No tty on Windows.
+if $nu.os-info.name != "windows" {
+    try { ^stty stop undef | complete | ignore }
+}
 
 def --env path-prepend [p: path] {
     let p = ($p | path expand)

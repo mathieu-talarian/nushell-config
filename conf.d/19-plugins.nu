@@ -8,6 +8,9 @@
 #             plugin add /opt/homebrew/bin/nu_plugin_gstat   # etc.
 #   Fedora: the nushell RPM ships them in /usr/libexec/nushell/:
 #             plugin add /usr/libexec/nushell/nu_plugin_gstat   # etc.
+#   Windows: Scoop's `nu` ships them next to nu.exe:
+#             plugin add ~/scoop/apps/nu/current/nu_plugin_gstat.exe   # etc.
+#             (`which nu` points at a Scoop shim, hence $nu.current-exe below.)
 # Registered plugins persist in the registry and auto-load in new shells; no
 # `plugin use` line is needed here.
 #
@@ -15,12 +18,19 @@
 # (e.g. /opt/homebrew/Cellar/nushell/0.113.1/bin/...), not the stable
 # /opt/homebrew/bin symlink. A `brew upgrade nushell` deletes that Cellar dir,
 # so every registered plugin goes dangling. Run `pluginsync` after upgrading.
+# Same on Windows: the scoop `current` junction resolves to apps/nu/<version>/,
+# which `scoop update nu` + `scoop cleanup nu` deletes.
 
 # Re-register every registered plugin from the current nushell install
 # (next to `nu` for brew, /usr/libexec/nushell for the Fedora RPM, else PATH),
 # repointing stale paths and refreshing signatures after a nushell upgrade.
 def pluginsync [] {
-    let dirs = [(which nu | get 0.path | path dirname) "/usr/libexec/nushell"]
+    let dirs = [
+        ($nu.current-exe | path dirname)
+        (which nu | get 0.path | path dirname)
+        "/usr/libexec/nushell"
+    ] | uniq
+    let ext = if $nu.os-info.name == "windows" { ".exe" } else { "" }
 
     let plugins = (plugin list | select name filename)
     if ($plugins | is-empty) {
@@ -30,7 +40,7 @@ def pluginsync [] {
 
     let results = (
         $plugins | each {|p|
-            let file = $"nu_plugin_($p.name)"
+            let file = $"nu_plugin_($p.name)($ext)"
             let bin = (
                 $dirs | each {|d| $d | path join $file } | where {|f| $f | path exists }
                 | append (which $file | get -o 0.path)

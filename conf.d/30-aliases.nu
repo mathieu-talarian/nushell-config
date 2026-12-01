@@ -19,7 +19,7 @@ def vim [...args: string] {
 }
 
 def zshconfig [] {
-    run-external ($env.EDITOR? | default "nvim") ($env.HOME | path join ".zshrc")
+    run-external ($env.EDITOR? | default "nvim") ($nu.home-dir | path join ".zshrc")
 }
 
 # System updates via topgrade (detects brew on macOS; dnf, flatpak, … on Fedora)
@@ -28,8 +28,13 @@ alias up = ^topgrade
 alias upnup = ^topgrade --yes --cleanup
 
 # Prune package caches and orphaned deps with whichever managers exist
-# (brew on macOS / Linuxbrew, dnf on Fedora — dnf asks before removing).
+# (brew on macOS / Linuxbrew, dnf on Fedora — dnf asks before removing,
+# scoop on Windows — old versions + download cache).
 def cleanup [] {
+    if (which scoop | is-not-empty) {
+        ^scoop cleanup --all
+        ^scoop cache rm '*'
+    }
     if (which brew | is-not-empty) {
         ^brew cleanup --prune=all
         ^brew autoremove
@@ -40,12 +45,13 @@ def cleanup [] {
     }
 }
 
-# Start PostgreSQL: Homebrew service on macOS, systemd unit on Linux.
+# Start PostgreSQL: Homebrew service on macOS, systemd unit on Linux,
+# the installer's Windows service (postgresql-x64-NN) on Windows.
 def psqlstart [] {
-    if $nu.os-info.name == "macos" {
-        ^brew services start postgresql
-    } else {
-        ^sudo systemctl start postgresql
+    match $nu.os-info.name {
+        "macos" => { ^brew services start postgresql }
+        "windows" => { ^sudo powershell -NoProfile -Command "Get-Service postgresql* | Start-Service" }
+        _ => { ^sudo systemctl start postgresql }
     }
 }
 
@@ -72,8 +78,9 @@ def --env "...." [] { cd ../../.. }
 def --env "....." [] { cd ../../../.. }
 def --env "......" [] { cd ../../../../.. }
 
+# Nu's builtin mkdir already creates parents, and Windows has no mkdir binary.
 def md [...dirs: path] {
-    ^mkdir -p ...$dirs
+    mkdir ...$dirs
 }
 
 alias rd = ^rmdir

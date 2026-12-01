@@ -10,18 +10,19 @@ $env.CGO_CFLAGS = "-g -O2 -Wno-return-local-addr"
 # zsh login shells get /etc/paths + /etc/paths.d/* via /etc/zprofile; Nushell
 # doesn't run path_helper, so without this /usr/local/bin (Docker Desktop CLI),
 # /opt/X11/bin, etc. are missing. Appended, so user dirs keep priority.
-let etc_paths = (
+# Windows has no /etc: nu inherits the full user+system PATH from the registry.
+let etc_paths = if $nu.os-info.name == "windows" { [] } else {
     (["/etc/paths"] ++ (glob "/etc/paths.d/*"))
     | where {|f| $f | path exists }
     | each {|f| open $f | lines }
     | flatten
     | where {|l| ($l | str trim) != "" }
-)
+}
 
 $env.PATH = ($env.PATH | append $etc_paths | uniq)
 
 # Go
-$env.GOPATH = ($env.HOME | path join "go")
+$env.GOPATH = ($nu.home-dir | path join "go")
 path-prepend ($env.GOPATH | path join "bin")
 
 # Homebrew / Linuxbrew
@@ -46,19 +47,19 @@ if $brew_prefix != null {
 }
 
 # Rust / Cargo
-$env.CARGO_HOME = ($env.HOME | path join ".cargo")
+$env.CARGO_HOME = ($nu.home-dir | path join ".cargo")
 path-prepend ($env.CARGO_HOME | path join "bin")
 
 # Volta
-$env.VOLTA_HOME = ($env.HOME | path join ".volta")
+$env.VOLTA_HOME = ($nu.home-dir | path join ".volta")
 path-prepend ($env.VOLTA_HOME | path join "bin")
 
 # JetBrains Tools
-$env.JETBRAINS_TOOLS_HOME = ($env.HOME | path join ".jb")
+$env.JETBRAINS_TOOLS_HOME = ($nu.home-dir | path join ".jb")
 path-prepend ($env.JETBRAINS_TOOLS_HOME | path join "bin")
 
 # pyenv
-$env.PYENV_ROOT = ($env.HOME | path join ".pyenv")
+$env.PYENV_ROOT = ($nu.home-dir | path join ".pyenv")
 
 if (($env.PYENV_ROOT | path join "bin") | path exists) {
     path-prepend ($env.PYENV_ROOT | path join "bin")
@@ -68,11 +69,11 @@ if (($env.PYENV_ROOT | path join "bin") | path exists) {
 path-prepend ($env.PYENV_ROOT | path join "shims")
 
 # Local binaries
-path-prepend ($env.HOME | path join ".local" | path join "bin")
+path-prepend ($nu.home-dir | path join ".local" | path join "bin")
 
 # JetBrains Toolbox
 path-prepend (
-    $env.HOME
+    $nu.home-dir
     | path join ".local"
     | path join "share"
     | path join "JetBrains"
@@ -81,15 +82,15 @@ path-prepend (
 )
 
 # Bun
-$env.BUN_INSTALL = ($env.HOME | path join ".bun")
+$env.BUN_INSTALL = ($nu.home-dir | path join ".bun")
 path-prepend ($env.BUN_INSTALL | path join "bin")
 
 # rebar3
-path-prepend ($env.HOME | path join ".cache" | path join "rebar3" | path join "bin")
+path-prepend ($nu.home-dir | path join ".cache" | path join "rebar3" | path join "bin")
 
 # Google Cloud SDK (zsh did this via path.zsh.inc). gcloud/gsutil/bq
 # completions come from carapace (20-completions.nu) once they're on PATH.
-let gcloud_bin = ($env.HOME | path join "google-cloud-sdk" | path join "bin")
+let gcloud_bin = ($nu.home-dir | path join "google-cloud-sdk" | path join "bin")
 if ($gcloud_bin | path exists) { path-prepend $gcloud_bin }
 
 # Editor / pager: prefer nvim + bat, fall back to what a bare system ships
