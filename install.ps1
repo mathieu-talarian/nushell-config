@@ -19,7 +19,10 @@ $ConfigDir = Join-Path $env:APPDATA 'nushell'
 
 # CLI tools the config expects (aliases, hooks, keybindings).
 # carapace-bin lives in the `extras` bucket, the rest in `main`.
-$Tools = 'starship', 'extras/carapace-bin', 'zoxide', 'atuin', 'eza', 'bat', 'fd', 'fzf', 'direnv', 'neovim'
+# Node, yarn and pnpm are NOT installed with Scoop: use Volta (`scoop install
+# volta`, then `volta install node yarn pnpm` — node first, or Volta's shims loop).
+$Tools = 'starship', 'extras/carapace-bin', 'zoxide', 'atuin', 'eza', 'bat', 'fd', 'fzf', 'direnv', 'neovim',
+         'vivid', 'grep', 'xh', 'topgrade'
 
 function Info($m) { Write-Host "==> $m" -ForegroundColor Blue }
 function Ok($m)   { Write-Host " v $m" -ForegroundColor Green }

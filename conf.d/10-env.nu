@@ -21,8 +21,12 @@ let etc_paths = if $nu.os-info.name == "windows" { [] } else {
 
 $env.PATH = ($env.PATH | append $etc_paths | uniq)
 
+# Tool homes below keep a value already set by the system: on Windows, Scoop
+# sets CARGO_HOME, VOLTA_HOME, PYENV_ROOT, BUN_INSTALL… to its own dirs, and
+# overriding them would point the tools at empty directories.
+
 # Go
-$env.GOPATH = ($nu.home-dir | path join "go")
+$env.GOPATH = ($env.GOPATH? | default ($nu.home-dir | path join "go"))
 path-prepend ($env.GOPATH | path join "bin")
 
 # Homebrew / Linuxbrew
@@ -47,11 +51,11 @@ if $brew_prefix != null {
 }
 
 # Rust / Cargo
-$env.CARGO_HOME = ($nu.home-dir | path join ".cargo")
+$env.CARGO_HOME = ($env.CARGO_HOME? | default ($nu.home-dir | path join ".cargo"))
 path-prepend ($env.CARGO_HOME | path join "bin")
 
 # Volta
-$env.VOLTA_HOME = ($nu.home-dir | path join ".volta")
+$env.VOLTA_HOME = ($env.VOLTA_HOME? | default ($nu.home-dir | path join ".volta"))
 path-prepend ($env.VOLTA_HOME | path join "bin")
 
 # JetBrains Tools
@@ -59,7 +63,8 @@ $env.JETBRAINS_TOOLS_HOME = ($nu.home-dir | path join ".jb")
 path-prepend ($env.JETBRAINS_TOOLS_HOME | path join "bin")
 
 # pyenv
-$env.PYENV_ROOT = ($nu.home-dir | path join ".pyenv")
+# (pyenv-win via Scoop: PYENV_ROOT is .../pyenv-win, with the same bin/ + shims/ layout)
+$env.PYENV_ROOT = ($env.PYENV_ROOT? | default ($nu.home-dir | path join ".pyenv"))
 
 if (($env.PYENV_ROOT | path join "bin") | path exists) {
     path-prepend ($env.PYENV_ROOT | path join "bin")
@@ -82,7 +87,7 @@ path-prepend (
 )
 
 # Bun
-$env.BUN_INSTALL = ($nu.home-dir | path join ".bun")
+$env.BUN_INSTALL = ($env.BUN_INSTALL? | default ($nu.home-dir | path join ".bun"))
 path-prepend ($env.BUN_INSTALL | path join "bin")
 
 # rebar3

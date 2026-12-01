@@ -12,7 +12,11 @@ alias cat = ^bat
 alias tf = ^terraform
 alias myip = ^ip-internal
 alias sysinfo = ^inxi -Fxxxz
-alias h = ^http
+# httpie's `http`, or xh (httpie-compatible, what Scoop ships) when it's absent.
+def --wrapped h [...args] {
+    let bin = if (which -a http | where type == external | is-not-empty) { "http" } else { "xh" }
+    run-external $bin ...$args
+}
 
 def vim [...args: string] {
     run-external ($env.EDITOR? | default "nvim") ...$args
